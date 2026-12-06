@@ -250,6 +250,7 @@ body.planner-compact .top .copbtn>span{display:block;line-height:20px}
 </style>
 <style id="planner-save-controls-alignment">
 /* Save controls stay at the right edge; the manager view selector wraps below them. */
+.planner-reference.planner-edge-aligned .planner-zone27 .main>.titleline{width:var(--planner-header-width,var(--planner-content-width));max-width:100%}
 .planner-reference .planner-zone27 .main>.titleline>.commands{margin-left:auto;flex-wrap:nowrap;flex-shrink:0;gap:8px}
 .planner-reference.has-details .planner-zone27 .main>.titleline{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .planner-reference.has-details .planner-zone27 .main>.titleline>h1{order:0;flex:0 1 auto;width:auto;white-space:nowrap}
@@ -900,7 +901,11 @@ function alignPlannerEdges(){
  const viewport=gridwrap.clientWidth||gridwrap.getBoundingClientRect().width;
  const frame=PLANNER_COLUMNS.name+PLANNER_COLUMNS.total+plannerWeekCapacity()*PLANNER_COLUMNS.period;
  workspace.classList.add('planner-edge-aligned');
- workspace.style.setProperty('--planner-content-width',Math.min(frame,viewport)+'px');
+ const contentWidth=Math.min(frame,viewport);
+ workspace.style.setProperty('--planner-content-width',contentWidth+'px');
+ const title=workspace.querySelector('.titleline'),details=workspace.querySelector('.details27');
+ const headerWidth=title&&details?Math.min(contentWidth,Math.max(0,details.getBoundingClientRect().left-title.getBoundingClientRect().left)):contentWidth;
+ workspace.style.setProperty('--planner-header-width',headerWidth+'px');
 }
 function keepPlannerView(){
  const active=document.activeElement,grid=active?.closest?.('[data-booking]');
