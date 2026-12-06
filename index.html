@@ -556,7 +556,7 @@ const screenshotInit=initRole,managerNav=navigation,managerHeader=shellHeader,pr
 initRole=function(key,scenario='main'){let st=screenshotInit(key,scenario);if(key==='consultant')st.bookings.forEach(b=>b.person='Kia Horton');let people=[...new Set(st.bookings.map(b=>b.person))];for(let [index,person] of people.entries()){let owner=st.bookings.find(b=>b.person===person),days=copy(owner.otherDaily);st.bookings.filter(b=>b.person===person).forEach(b=>b.otherDaily=flatWeeks([]));if(total(days)>0){let extra=makeBooking('existing-'+index,'Delivery support | PCL-9830'+index,person);extra.roleKey=key;extra.saved.days=days;extra.saved.end=scenarioDate('2026-12-31');extra.otherDaily=flatWeeks([]);extra.timecards=[];extra.limit=400;extra.reserved=10;extra.noNudge=true;extra.confirmed=true;extra.authorized=true;extra.history=[];extra.patternUnit='Week';extra.patternMode='each';extra.patternAmount=8;extra.patternFrom=scenarioDate('2026-11-02');extra.patternTo=scenarioDate('2026-11-20');st.bookings.push(extra);}}st.bookings.forEach((b,i)=>{b.projectName=b.id.startsWith('existing')?'Delivery services':b.id==='globex'?'Globex advisory':'Acme implementation';b.lineName=b.kind==='rate'?'CONSULTING:RATE CARD TBE | '+b.name.split('|').at(-1).trim():b.milestone?'MILESTONE DELIVERY | '+b.name.split('|').at(-1).trim():'PRINCIPAL CONSULTANT NS | '+b.name.split('|').at(-1).trim();b.bookingName=(key==='consultant'?'SR CONSULTANT NS TBE':'PRINCIPAL CONSULTANT NS')+' | '+b.name.split('|').at(-1).trim()+' | DR-'+(4186247+i);b.email=key==='consultant'?'acx00361@example.com':b.person.toLowerCase().replaceAll(' ','.')+'@example.com';b.deliveryRole='Consultant';b.practice='AdLens';b.resourcePractice='NA';b.region='Americas - US';b.level='NA';b.treeProject=true;b.treeLine=true;});st.tree={};if(st.bookings[1]&&!['over','batch','changed'].includes(scenario)){st.bookings[1].noNudge=true;st.bookings[1].confirmed=true;}return st;};
 shellHeader=function(){return state()?.key==='consultant'?managerHeader().replace('Project Operations <','Project Operations Team Member <'):managerHeader();};
 navigation=function(){if(state()?.key!=='consultant')return managerNav().replace('<div class="navrow">☰</div>','<div class="navrow">☰</div><div class="navrow">⌂　Home</div><div class="navrow">◷　Recent</div><div class="navrow">♧　Pinned</div><div class="navgroup">Manage Work</div>');return `<nav class="consultant-navigation"><div class="navscroll"><div class="navrow">☰</div>${['Home','Recent','Pinned'].map((n,i)=>`<div class="navrow"><span class="ni">${svg(i===0?'home':'clock')}</span>${n}</div>`).join('')}<div class="navgroup">My Work</div>${['Time Entries','Expense Reports','My Projects','My Planner','Bookable Resource','Timecards','Need Help','Time Entry Calendar','Countries','My Dashboard'].map((n,i)=>`<div class="navrow ${n==='My Planner'?'active':''}"><span class="ni">${svg(i===3?'calendar':'doc')}</span>${n}</div>`).join('')}</div><div class="navfoot"><span class="wm">WM</span>Work Management ⌃</div></nav>`;};
-function lineFigures(b){let hours=total(work(b).days),actual=b.actualHours||0;return b.kind==='rate'?kv('Revenue Booked',money(b.revLimit))+kv('Schedule Revenue',money(b.otherRevenue+hours*b.rate))+kv('Revenue Consumed',money(actual*b.rate))+kv('RR Remaining Hours',fmt(b.reserved||0))+kv('Unscheduled Revenue',money(remaining(b,work(b).days))):kv('Hours Booked',b.milestone?'No hour limit':fmt(b.limit))+kv('Total Booking Scheduled Hours',fmt(hours))+kv('Total Approved Hours',fmt(b.approved||0))+kv('Total Booking To Go Hours',fmt(Math.max(0,hours-(b.approved||0))))+kv('RR Remaining Hours',fmt(b.reserved||0))+kv('Unallocated Hours',b.milestone?'No hour limit':fmt(remaining(b,work(b).days)));}
+function lineFigures(b){let lineTotals=projectLineSummary(b),hours=lineTotals.scheduled,actual=lineTotals.actual;return b.kind==='rate'?kv('Revenue Booked',money(b.revLimit))+kv('Schedule Revenue',money(b.otherRevenue+hours*b.rate))+kv('Revenue Consumed',money(actual*b.rate))+kv('RR Remaining Hours',fmt(b.reserved||0))+kv('Unscheduled Revenue',money(remaining(b,work(b).days))):kv('Hours Booked',b.milestone?'No hour limit':fmt(b.limit))+kv('Total Booking Scheduled Hours',fmt(hours))+kv('Total Approved Hours',fmt(lineTotals.approved))+kv('Total Booking To Go Hours',fmt(Math.max(0,hours-lineTotals.approved)))+kv('RR Remaining Hours',fmt(b.reserved||0))+kv('Unallocated Hours',b.milestone?'No hour limit':fmt(remaining(b,work(b).days)));}
 detailsPanel=function(st){if(!st.details)return '';let b=book(),p=work(b),locked=b.status==='updating'||b.authorized===false||b.id==='funding',list=st.bookings,i=list.indexOf(b),lineTitle=st.key==='rm'?'Quote Line':'Contract Line';return `<aside class="details27" aria-label="Booking Details"><div class="detailshead27"><h2>Details</h2><button class="primary" data-action="close-booking">Close Bookings</button><button class="icon" data-action="close-details" aria-label="Close Details">×</button></div><div class="findnav27"><span>Booking ${i+1} of ${list.length}</span><button data-action="prev-finding" ${i===0?'disabled':''}>Previous</button><button data-action="next-finding" ${i===list.length-1?'disabled':''}>Next</button></div><div class="detailsbody27">${statusBox(b)}${b.authorized===false?'<p class="message">View only: outside your edit scope.</p>':''}<section><h3>Project :</h3>${kv('Project Name','<span class="blue">'+esc(b.projectName)+'</span>')}${kv('Start Date','7/1/2026')}${kv('End Date','1/31/2027')}${kv('Project Manager','<span class="blue">Shilpa Dhir</span>')}</section><section><div class="sectionhead27"><h3>Booking :</h3><button class="primary" data-action="release-preview">Release Unused Hours</button></div>${recommendation(st,b)}${manualEditor(b)}<div class="agent-entry"><button class="link" data-action="open-agent">Ask Booking Agent →</button></div>${kv('Booking Start Date',`<input type="date" id="booking-start" aria-label="Booking Start Date" value="${p.start}" ${locked?'disabled':''}>`)}${kv('Booking End Date',`<input type="date" id="booking-end" aria-label="Booking End Date" value="${p.end}" ${locked?'disabled':''}>`)}${kv('Planned Booked Hours',fmt(total(p.days)))}${kv('Status','<span class="blue">Scheduled</span>')}${kv('Billing Type',b.milestone?'Milestone':'Chargeable')}${kv('Booking Status','Hard')}${kv('Bill Rate',money(b.rate))}${kv('Practice',b.practice)}${kv('Actual Hours',fmt(b.actualHours||0))}${kv('To Go Hours',fmt(Math.max(0,total(p.days)-(b.actualHours||0))))}${preview(st,b)}${b.error?`<p class="error">${esc(b.error)}</p>`:''}</section><section><h3>${lineTitle} :</h3>${kv(lineTitle+' Name','<span class="blue">'+esc(b.lineName)+'</span>')}${kv('Start Date','7/1/2026')}${kv('End Date',dateLabel(b.lineEnd))}${kv(lineTitle+' Status','Active')}${lineFigures(b)}</section><section><h3>Resource :</h3>${kv('Resource Name','<span class="blue">'+esc(b.person)+'</span>')}${kv('Email',esc(b.email))}${kv('Delivery Role',b.deliveryRole)}${kv('Practice',b.resourcePractice)}${kv('Role Level',b.level)}${kv('Region',b.region)}${kv('Weekly Working Hours',fmt(b.working))}${kv('Weekly Working Days','5.00')}${kv('External Resource','No')}</section><p>${button('View change history','history')}</p>${st.key!=='consultant'?`<details class="context-analysis"><summary>${st.key==='rm'?'Capacity and booking actions':'Project pacing and coverage'}</summary>${analysis(st)}</details>`:''}</div><div class="detailsfooter27"><span>${b.status==='updating'?'Updating':b.failed?'Could not update':b.draft?'Not saved':b.resolved?'Updated':b.noNudge?'No pending changes':'Suggested'}</span><div>${actionButtons(b,'details')}</div></div></aside>`;};
 topNotice=function(st){let fs=findings(st);if(fs.length)return `<div class="attention"><span>${fs.length} booking${fs.length>1?'s need':' needs'} a look</span>${button('Review bookings','first-finding')}</div>`;return '<div class="attention attention-clear attention-empty" aria-hidden="true"></div>';};
 function treeToggle(key,label,open,level){return `<button class="tree-toggle" data-action="tree-toggle" data-tree="${key}" aria-label="${open?'Collapse':'Expand'} ${esc(label)}" aria-expanded="${open}">${open?'⌄':'›'}</button>`;}
@@ -612,7 +612,7 @@ function hoursExplanation(b,q){let p=work(b),hours=total(p.days),left=remaining(
  if(/scheduled|allocated(?! hours mean)/i.test(q)&&!/unallocated|available|left/i.test(q))return `${b.person} has ${fmt(hours)} hours scheduled on this booking. This matches Planned Booked Hours in Details.${draft}`;
  if(b.kind==='rate')return `Unscheduled Revenue in Details is ${money(left)} on this ${line}. Revenue Booked is ${money(b.revLimit)} and Schedule Revenue is ${money(b.otherRevenue+hours*b.rate)}. This is funding available on the line, not ${b.person}’s free working time. It does not show that more work is needed.${draft}`;
  if(left===null)return `This milestone line has no hour limit in this example. This booking has ${fmt(hours)} scheduled hours. That does not describe ${b.person}’s free working time. Confirm the expected work before adding hours.${draft}`;
- return `Unallocated Hours in Details is ${fmt(left)} on this ${line}. In this mock example: ${fmt(b.limit)} Hours Booked, minus ${fmt(hours)} Total Booking Scheduled Hours, ${fmt(b.reserved||0)} RR Remaining Hours, and ${fmt(b.externalHours||0)} hours committed elsewhere. This is the line balance, not ${b.person}’s available working time. Weekly Working Hours is ${fmt(b.working)}, before their other bookings and calendar are considered. Unused hours do not mean more work is needed.${draft}`;
+ return `Unallocated Hours in Details is ${fmt(left)} on this ${line}. In this mock example: ${fmt(b.limit)} Hours Booked, minus ${fmt(projectLineSummary(b,p).scheduled)} Total Booking Scheduled Hours, ${fmt(b.reserved||0)} RR Remaining Hours, and ${fmt(b.externalHours||0)} hours committed elsewhere. ${projectLineBookings(b).length>1?'The scheduled total includes all '+projectLineBookings(b).length+' resources on this contract line. ':''}This is the line balance, not ${b.person}’s available working time. Weekly Working Hours is ${fmt(b.working)}, before their other bookings and calendar are considered. Unused hours do not mean more work is needed.${draft}`;
 }
 const hoursChat=handleBookingMessage;
 handleBookingMessage=function(q){if(/how many hours (?:are scheduled|are still available|can i add)|unallocated|allocated hours|hours (?:left|available)/i.test(q)&&!/^\s*(use|add|spread|set|what if)/i.test(q)){let b=book();b.messages.push({role:'user',text:q});b.aiInput='';aiSay(b,hoursExplanation(b,q));render();scrollConversation();return;}return hoursChat(q);};
@@ -652,7 +652,7 @@ replaceField('Project Name',`<a class="record-link" href="#project-manager" titl
 replaceField('Project Manager','<span class="person-record"><span class="avatar" style="background:#6b7d83">SD</span><span><span class="record-link">Shilpa Dhir</span><small>Project Manager</small></span></span>');
 replaceField('Contract Line Name',`<a class="record-link" href="#project-manager" title="${esc(b.lineName)}" data-local-record>${esc(b.lineName)}</a>`);
 replaceField('Resource Name',`<span class="person-record"><span class="avatar" style="background:#935b30">${esc(initials)}</span><span class="record-link" title="${esc(b.person)}">${esc(b.person)}</span></span>`);
-let values={'Planned Booked Hours':total(p.days),'Actual Hours':b.actualHours||0,'To Go Hours':Math.max(0,total(p.days)-(b.actualHours||0)),'Total Booking Scheduled Hours':total(p.days),'Total Approved Hours':b.approved||0,'Total Booking To Go Hours':Math.max(0,total(p.days)-(b.approved||0)),'RR Remaining Hours':b.reserved||0,'Weekly Working Hours':b.working,'Weekly Working Days':b.workingDays??5};
+let lineTotals=projectLineSummary(b,p),values={'Planned Booked Hours':total(p.days),'Actual Hours':b.actualHours||0,'To Go Hours':Math.max(0,total(p.days)-(b.actualHours||0)),'Total Booking Scheduled Hours':lineTotals.scheduled,'Total Approved Hours':lineTotals.approved,'Total Booking To Go Hours':Math.max(0,lineTotals.scheduled-lineTotals.approved),'RR Remaining Hours':b.reserved||0,'Weekly Working Hours':b.working,'Weekly Working Days':b.workingDays??5};
 if(b.kind!=='rate'&&!b.milestone){values['Hours Booked']=b.limit;values['Unallocated Hours']=remaining(b,p.days);}
 for(let [label,n] of Object.entries(values))replaceField(label,Number(n).toFixed(2));
 replaceField('Bill Rate','$'+Number(b.rate).toLocaleString('en-US',{minimumFractionDigits:3,maximumFractionDigits:3}));
@@ -960,6 +960,58 @@ const calendarDetails=detailsPanel;
 detailsPanel=function(st){let result=calendarDetails(st),b=book();if(!result||!b?.projectEnd)return result;const start=result.indexOf('<h3>Project :'),end=result.indexOf('</section>',start);if(start>=0&&end>=0){const section=result.slice(start,end).replace(/(<div class="field27"><span>End Date<\/span><span>)[\s\S]*?(<\/span><\/div>)/,'$1'+plannerFieldDate(b.projectEnd)+'$2');result=result.slice(0,start)+section+result.slice(end);}return result;};
 decisions.push(['Calendar range follows the displayed periods','Actual planner behavior','From and To always show the visible range. In Weekly View they match the first and last week-ending Saturday shown in the header; the cells include each full week. Daily View shows the first and last working day, and Monthly View shows the first and last calendar date. From moves the start of the window; To moves its end. Previous periods remain available to inspect.','Check date picking, month/year navigation, resizing and all role views without changing column sizes.']);
 decisions.push(['Past dates are read only; contracts can span years','Confirmed interaction / mock data','Hours before today cannot be changed. Eligible current and future booking hours remain editable through the booking and contract dates. A quiet Delivery services booking spans three years to demonstrate this without treating unused hours as required work.','Retain permissions, protected timecards, line limits and validation on preparation and submit. Test future edits and draft preservation after browsing another year.']);
+
+// Shared Project Planner roles have several individual resource bookings.
+function projectLineBookings(b){
+ if(b.roleKey!=='pm'||!b.sharedLineId)return [b];
+ const peers=roles.pm?.bookings.filter(item=>item.sharedLineId===b.sharedLineId);
+ return peers?.length?peers:[b];
+}
+function projectLineSummary(b,proposal=work(b)){
+ const peers=projectLineBookings(b);
+ return {scheduled:sum(peers.map(item=>total((item.id===b.id?proposal:work(item)).days))),actual:sum(peers.map(item=>item.actualHours||0)),approved:sum(peers.map(item=>item.approved||0))};
+}
+const projectTeamInit=initRole;
+initRole=function(key,scenario='main'){
+ const st=projectTeamInit(key,scenario);
+ if(key!=='pm'||scenario!=='main')return st;
+ const principal=st.bookings.find(b=>b.id==='acme'),consultant=st.bookings.find(b=>b.id==='coverage-followup'),senior=st.bookings.find(b=>b.id==='line-limit-followup');
+ function setRole(b,role,group){
+  b.sharedLineId=group;b.deliveryRole=role;
+  const line=b.name.split('|').at(-1).trim(),record=b.bookingName.split('|').at(-1).trim();
+  b.lineName=role.toUpperCase()+' | '+line;b.bookingName=b.lineName+' | '+record;b.pmGridEdit=true;
+ }
+ setRole(principal,'Principal Consultant NS','pm-acme-principal');
+ setRole(consultant,'Consultant NS TBE','pm-acme-consultant');
+ setRole(senior,'SR Consultant NS TBE','pm-acme-senior');
+ function addResource(template,id,person,totals,end,level){
+  const b=copy(template);
+  Object.assign(b,{id,person,email:person.toLowerCase().replaceAll(' ','.')+'@example.com',saved:{start:template.saved.start,end:scenarioDate(end),days:flatWeeks(totals)},otherDaily:flatWeeks([]),timecards:[],draft:null,submitted:null,status:'suggested',source:'manual',messages:[],aiPlan:null,aiInput:'',error:'',lastResult:'',history:[],rev:0,resolved:false,snoozed:false,closed:false,failed:false,noNudge:true,confirmed:true,needsHours:false,extraRecommendation:null,actualHours:0,approved:0,eligibleRelease:[],level,pmGridEdit:true});
+  st.bookings.push(b);
+ }
+ addResource(principal,'pm-principal-anika','Anika Patel',[0,0,4,4,4,4],'2026-12-04','Senior (L4)');
+ addResource(principal,'pm-principal-mateo','Mateo Rivera',[0,0,4,4,4],'2026-11-20','Senior (L4)');
+ addResource(consultant,'pm-consultant-taylor','Taylor Brooks',[0,0,2,4,6],'2026-11-20','Consultant (L3)');
+ const order=['acme','pm-principal-anika','pm-principal-mateo','coverage-followup','pm-consultant-taylor','line-limit-followup','funding','existing-0','existing-1'];
+ st.bookings.sort((a,b)=>(order.indexOf(a.id)<0?99:order.indexOf(a.id))-(order.indexOf(b.id)<0?99:order.indexOf(b.id)));
+ return st;
+};
+const individualLineRemaining=remaining;
+remaining=function(b,days){
+ const peers=projectLineBookings(b);
+ if(peers.length<2||b.kind!=='hours'||b.milestone)return individualLineRemaining(b,days);
+ return b.limit-(b.reserved||0)-(b.externalHours||0)-total(days)-sum(peers.filter(item=>item.id!==b.id).map(item=>total(work(item).days)));
+};
+const individualPacingText=pacingText;
+pacingText=function(b){
+ const peers=projectLineBookings(b);
+ if(peers.length<2)return individualPacingText(b);
+ const combined=copy(b);combined.saved.days=WEEK.map((_,wi)=>DAYS.map((_,di)=>sum(peers.map(item=>item.saved.days[wi]?.[di]||0))));
+ return 'Contract line across '+peers.length+' resources: '+individualPacingText(combined);
+};
+decisions.push(['Several resources share a project role','Project Planner sample data','Acme implementation has three Principal Consultants, two Consultants and one Senior Consultant on their respective roles. Every resource row opens its own booking. Role totals, complete Contract Line Details, hours explanations and line-limit checks include all resource bookings on that line.','Verify expand/collapse, independent drafts and chat, editable future cells, aggregate line balances and the three existing findings. Staffing counts are illustrative mock data.']);
+window.BookingPrototype.projectLineSummary=projectLineSummary;
+
 window.BookingPrototype.initRole=initRole;window.BookingPrototype.handleBookingMessage=handleBookingMessage;
 roles={};navigate();
 </script><!-- Icon artwork: React Icons v5.7.0, Feather icon set (MIT). Copyright 2018 kamijin_fanta &lt;kamijin@live.jp&gt;
@@ -1068,6 +1120,7 @@ Icons8 Line Awesome - https://icons8.com/line-awesome
 License: MIT https://github.com/icons8/line-awesome/blob/master/LICENSE.md
  -->
 </body></html>
+
 
 
 
