@@ -215,8 +215,9 @@ body.planner-compact .top .copbtn>span{display:block;line-height:20px}
 /* Reserve scrollbar space and a neutral notice slot so content changes do not resize the planner. */
 .planner-reference .gridwrap{scrollbar-gutter:stable}
 .planner-reference .attention-clear{background:transparent;border-color:transparent}
-/* Preserve planner placement after the last booking finding is resolved in any role. */
-.planner-reference .attention-empty{height:36px;min-height:36px;pointer-events:none}
+/* Collapse the cleared alert row; keep only the CURRENT cap and a six-pixel gap. */
+.planner-reference .main>.attention-empty{height:0;min-height:0;flex:0 0 0;padding:0;border:0;margin:0 0 6px;pointer-events:none}
+.planner-reference .main:has(>.planner-current-strip)>.attention-empty{margin-bottom:25px}
 .planner-reference .planner-empty-period{pointer-events:none}
 </style>
 <style id="planner-calendar-reference">
@@ -1029,4 +1030,5 @@ Icons8 Line Awesome - https://icons8.com/line-awesome
 License: MIT https://github.com/icons8/line-awesome/blob/master/LICENSE.md
  -->
 </body></html>
+
 
