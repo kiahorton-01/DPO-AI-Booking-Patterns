@@ -20,7 +20,7 @@
 /* Keep the planner save controls visible and synchronized beside open Details. */
 .has-details .planner-zone27{min-width:calc(clamp(410px,27vw,550px) + 390px)}
 .has-details .planner-zone27 .main .titleline{width:calc(100% - clamp(410px,27vw,550px));min-width:0;flex-wrap:wrap;align-content:flex-start;gap:10px}
-.has-details .planner-zone27 .main .titleline .commands{visibility:visible;display:flex;flex-wrap:wrap;margin-left:0;gap:6px;position:relative;z-index:1}
+.has-details .planner-zone27 .main .titleline .commands{visibility:visible;display:flex;flex-wrap:nowrap;margin-left:auto;gap:8px;position:relative;z-index:1}
 .has-details .planner-zone27 .main .titleline h1{white-space:normal}
 .has-details .planner-zone27 .main .titleline .view{max-width:100%;min-width:0}
 @media(max-width:1500px){.has-details .planner-zone27 .main .titleline{width:calc(100% - 410px)}}
@@ -247,6 +247,14 @@ body.planner-compact .top .copbtn>span{display:block;line-height:20px}
 .planner-reference .planner-navigation-actions{display:flex;align-items:center;justify-content:flex-end;flex:0 0 auto;gap:12px;margin-bottom:5px;position:relative;z-index:4;white-space:nowrap}
 .planner-reference .planner-navigation-actions>.link{font-size:11px}
 .planner-reference .weeknav>.planner-current-strip{position:absolute;left:0;right:0;bottom:0;height:0;min-height:0;pointer-events:none}
+</style>
+<style id="planner-save-controls-alignment">
+/* Save controls stay at the right edge; the manager view selector wraps below them. */
+.planner-reference .planner-zone27 .main>.titleline>.commands{margin-left:auto;flex-wrap:nowrap;flex-shrink:0;gap:8px}
+.planner-reference.has-details .planner-zone27 .main>.titleline{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.planner-reference.has-details .planner-zone27 .main>.titleline>h1{order:0;flex:0 1 auto;width:auto;white-space:nowrap}
+.planner-reference.has-details .planner-zone27 .main>.titleline>.commands{order:1;flex:0 0 auto;margin-left:auto}
+.planner-reference.has-details .planner-zone27 .main>.titleline>.view{order:2;flex:0 0 100%;width:100%;max-width:100%;min-width:0;margin:0}
 </style>
 </head><body><div id="app"></div><script>
 // Microsoft Copilot brand mark: microsoft/agent-academy, docs/public/product-icons/microsoft-365-copilot.svg
@@ -1055,6 +1063,7 @@ Icons8 Line Awesome - https://icons8.com/line-awesome
 License: MIT https://github.com/icons8/line-awesome/blob/master/LICENSE.md
  -->
 </body></html>
+
 
 
 
