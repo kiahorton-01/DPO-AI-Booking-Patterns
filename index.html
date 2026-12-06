@@ -201,8 +201,8 @@ body.planner-compact .navfoot{font-size:12px;padding:8px;min-height:36px}
 .planner-reference.planner-edge-aligned .gridwrap{border-top-color:transparent;background-image:linear-gradient(#dcdad7,#dcdad7);background-size:var(--planner-content-width,100%) 6px;background-repeat:no-repeat;background-position:left top;background-origin:border-box;background-clip:border-box;background-attachment:scroll}
 </style>
 <style id="current-marker-clearance">
-/* Reserve the unchanged 19px marker plus 6px of space below the review strip. */
-.planner-reference .main>.attention{margin-bottom:25px}
+/* Recommendations sit above the shared CURRENT and date-navigation row. */
+.planner-reference .main>.attention{margin:6px 0 0}
 </style>
 <style id="copilot-header-reference">
 /* Match the supplied DPO active and hover button references. */
@@ -215,9 +215,8 @@ body.planner-compact .top .copbtn>span{display:block;line-height:20px}
 /* Reserve scrollbar space and a neutral notice slot so content changes do not resize the planner. */
 .planner-reference .gridwrap{scrollbar-gutter:stable}
 .planner-reference .attention-clear{background:transparent;border-color:transparent}
-/* Collapse the cleared alert row; keep only the CURRENT cap and a six-pixel gap. */
-.planner-reference .main>.attention-empty{height:0;min-height:0;flex:0 0 0;padding:0;border:0;margin:0 0 6px;pointer-events:none}
-.planner-reference .main:has(>.planner-current-strip)>.attention-empty{margin-bottom:25px}
+/* An empty findings row contributes no spacing above date navigation. */
+.planner-reference .main>.attention-empty{height:0;min-height:0;flex:0 0 0;padding:0;border:0;margin:0;pointer-events:none}
 .planner-reference .planner-empty-period{pointer-events:none}
 </style>
 <style id="planner-calendar-reference">
@@ -242,6 +241,12 @@ body.planner-compact .top .copbtn>span{display:block;line-height:20px}
 .planner-calendar-popup .cal-month-grid button{height:28px;padding:0 3px;border:0;background:transparent;font-size:11px}
 .planner-calendar-popup .cal-today{align-self:flex-end;margin-top:auto;padding:8px 0 0;border:0;background:transparent;color:#0078d4;font-size:11px}
 .planner-calendar-popup .cal-today:disabled{color:#aaa;opacity:.55}
+</style>
+<style id="shared-planner-navigation">
+.planner-reference .weeknav.shared-calendar-navigation{position:relative;min-height:35px;align-items:flex-end;margin:0;overflow:visible}
+.planner-reference .planner-navigation-actions{display:flex;align-items:center;justify-content:flex-end;flex:0 0 auto;gap:12px;margin-bottom:5px;position:relative;z-index:4;white-space:nowrap}
+.planner-reference .planner-navigation-actions>.link{font-size:11px}
+.planner-reference .weeknav>.planner-current-strip{position:absolute;left:0;right:0;bottom:0;height:0;min-height:0;pointer-events:none}
 </style>
 </head><body><div id="app"></div><script>
 // Microsoft Copilot brand mark: microsoft/agent-academy, docs/public/product-icons/microsoft-365-copilot.svg
@@ -774,7 +779,25 @@ function rollingDateCopy(text){const start=dateLabel(scenarioDate('2026-11-02'))
 const rollingDateSay=aiSay;aiSay=function(b,text){return rollingDateSay(b,rollingDateCopy(text));};
 const rollingDateChat=handleBookingMessage;
 handleBookingMessage=function(q){if(/end this week/i.test(q)){const b=book(),p=copy(work(b));b.messages.push({role:'user',text:q});b.aiInput='';p.end=weekEnding(CURRENT_MONDAY);WEEK.forEach((w,wi)=>DAYS.forEach((_,di)=>{if(calendarAdd(w,di)>p.end&&!isLocked(b,wi,di))p.days[wi][di]=0;}));const errors=check(b,p);aiSay(b,errors.length?'That plan would not work. '+errors.join(' '):'What-if only. '+aiChangeSummary(b,p)+' Choose Use this plan to prepare it.');if(!errors.length)b.aiPlan={proposal:p,summary:aiChangeSummary(b,p)};render();return;}return rollingDateChat(q);};
-function positionCurrentWeek(){const workspace=document.querySelector('.workspace27'),marker=workspace?.querySelector('.planner-current-marker');if(!marker)return;const gridwrap=workspace.querySelector('.gridwrap'),name=parseFloat(workspace.style.getPropertyValue('--planner-resource-width'))||351,hours=parseFloat(workspace.style.getPropertyValue('--planner-total-width'))||242;marker.style.left=(name+hours+Number(marker.dataset.index)*55-(gridwrap?.scrollLeft||0))+'px';}
+function positionCurrentWeek(){
+ const workspace=document.querySelector('.workspace27'),marker=workspace?.querySelector('.planner-current-marker'),actions=workspace?.querySelector('.planner-navigation-actions');
+ if(actions)actions.style.removeProperty('transform');
+ if(!marker)return;
+ const gridwrap=workspace.querySelector('.gridwrap'),name=parseFloat(workspace.style.getPropertyValue('--planner-resource-width'))||351,hours=parseFloat(workspace.style.getPropertyValue('--planner-total-width'))||242;
+ marker.style.left=(name+hours+Number(marker.dataset.index)*55-(gridwrap?.scrollLeft||0))+'px';
+ if(actions){const tab=marker.getBoundingClientRect(),controls=actions.getBoundingClientRect();if(tab.right>controls.left-8&&tab.left<controls.right+8)actions.style.transform='translateX(-'+Math.ceil(controls.right-tab.left+12)+'px)';}
+}
+function alignPlannerNavigation(){
+ const workspace=document.querySelector('.workspace27'),main=workspace?.querySelector('.main'),navigation=main?.querySelector('.weeknav'),gridwrap=main?.querySelector('.gridwrap');
+ if(!navigation||!gridwrap)return;
+ let actions=navigation.querySelector('.planner-navigation-actions');
+ if(!actions){actions=document.createElement('div');actions.className='planner-navigation-actions';while(navigation.firstChild)actions.append(navigation.firstChild);navigation.append(actions);}
+ const marker=main.querySelector('.planner-current-strip');
+ if(marker)navigation.prepend(marker);
+ navigation.classList.add('shared-calendar-navigation');
+ main.insertBefore(navigation,gridwrap);
+ positionCurrentWeek();
+}
 const rollingCalendarRender=render;
 render=function(){
  rollingCalendarRender();const st=state();if(route==='overview'||!st)return;
@@ -901,6 +924,7 @@ render=function(){
   if(st.visibleWeekCount!==count||grew){const restore=keepPlannerView();st.visibleWeekCount=count;ensurePlannerHorizon(st,count);adaptivePlannerRender();restore();}
  }
  alignPlannerEdges();
+ alignPlannerNavigation();
  if(typeof ResizeObserver!=='undefined'){
   adaptivePlannerObserver=new ResizeObserver(queuePlannerWeeks);
   for(const el of document.querySelectorAll('.planner-zone27,.gridwrap'))adaptivePlannerObserver.observe(el);
@@ -910,6 +934,7 @@ window.addEventListener('resize',queuePlannerWeeks);
 document.addEventListener('focusout',e=>{if(e.target.classList?.contains('grid-edit'))queuePlannerWeeks();});
 decisions.push(['More weeks when there is room','Responsive display decision','Name and total columns retain their native 351px and 242px widths. Each week stays 55px wide. The planner adds or removes complete weekly columns as its available width changes, including when Details or chat opens. Existing hours, drafts and conversations stay unchanged.','Check narrow, wide and ultrawide windows, panel opening and closing, manual date ranges, navigation and unfinished hour entries.']);
 decisions.push(['One right edge for planner content','Layout correction','The title actions, date/filter toolbar, week navigation, recommendation strip and footer align with the fixed-width table data. The scrollbar gutter and leftover space remain outside that edge. Column widths and the number of complete weeks that fit are unchanged.','Check all roles with and without a vertical scrollbar, date ranges, panel changes and browser resizing.']);
+decisions.push(['CURRENT and date arrows share one row','Screenshot-based layout','All three planners put CURRENT and the date arrows together directly above the grid. Findings appear above this row. The marker stays attached to its period column; navigation controls keep their size and move clear of the marker when the space is narrow.','Check empty and active findings, Day/Week/Month views, date navigation, panel opening, horizontal scrolling and browser resizing.']);
 decisions.push(['Stable planner size during interactions','Interaction correction','Adjust in planner and Show changes in planner keep the selected period view and the planner width. They bring the booking into view inside the grid. Calendar selections move the visible range without shrinking columns or the toolbar.','Check all roles, short ranges, filters, pattern review, booking switching, save/discard and panel changes. Browser resizing can still reveal more complete weeks.']);
 const calendarRoleInit=initRole;
 initRole=function(key,scenario='main'){
@@ -1030,5 +1055,6 @@ Icons8 Line Awesome - https://icons8.com/line-awesome
 License: MIT https://github.com/icons8/line-awesome/blob/master/LICENSE.md
  -->
 </body></html>
+
 
 
