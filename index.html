@@ -317,8 +317,8 @@ body.planner-compact .top .copbtn>span{display:block;line-height:20px}
 .planner-reference .booking-focus-control.focus-panel-stacked .clear-booking-filter{align-self:auto}
 .planner-reference .controls .focus-suspended{color:#666;background:#f5f5f5;cursor:not-allowed}
 .planner-reference .booking-tree.focused-booking td{background:#eef6fc}
-.planner-reference .booking-tree.focused-booking:focus{position:relative;z-index:0;outline:none}
-.planner-reference .booking-tree.focused-booking:focus::after{content:'';position:absolute;inset:0;border:1px solid #0078d4;box-sizing:border-box;z-index:1;pointer-events:none}
+.planner-reference .booking-tree:is(.selected,.focused-booking){position:relative;z-index:0;outline:none}
+.planner-reference .booking-tree:is(.selected,.focused-booking)::after{content:'';position:absolute;inset:0;border:1px solid #0078d4;box-sizing:border-box;z-index:1;pointer-events:none}
 .planner-reference .booking-tree{cursor:pointer}
 </style>
 <style id="booking-agent-entry-presence">
@@ -1223,6 +1223,11 @@ function positionBookingFocusControl(){
 }
 function renderBookingReviewUI(st){
  const chosen=selectedBookingContext(st);
+ // Selection remains visible when focus moves to Details, chat, or another control.
+ document.querySelectorAll('.booking-tree[data-booking]').forEach(row=>{
+  const selected=chosen?.id===row.dataset.booking;
+  row.classList.toggle('selected',selected);row.setAttribute('aria-selected',String(selected));
+ });
  document.querySelectorAll('[data-action="open-details"]').forEach(button=>{button.disabled=!chosen;if(!chosen)button.title='Select a booking row to open Details.';});
  const focused=st.bookingFocus&&permittedPlannerBookings(st).find(b=>b.id===st.bookingFocus.id),nav=document.querySelector('.weeknav');
  if(focused&&nav){
