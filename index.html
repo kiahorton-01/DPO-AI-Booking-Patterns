@@ -421,7 +421,7 @@ function shellHeader(){return `<header class="top"><span class="appdots">${react
 function findings(st){return st.bookings.filter(b=>!b.resolved&&!b.closed)}
 function issue(b,st){return b.id==='funding'?'Past hours need a line-owner review':!b.confirmed?'Check expected work':st.key==='rm'&&b.id==='acme'?'Four weeks above working hours':st.key==='pm'&&b.id==='acme'?'Booking ends before planned work':'November hours are missing'}
 function topNotice(st){let fs=findings(st);if(!fs.length)return `<div class="attention"><span>Bookings updated. No open findings in this example.</span><button data-action="open-details">View booking</button></div>`;return `<div class="attention"><span><b>${fs.length===1?issue(fs[0],st):fs.length+' bookings need a look'}</b>${fs.length>1?' · Review missing hours and weeks above working hours.':''}${marker('D02')}</span><button data-action="first-finding">${fs.length===1?'Review booking':'Review bookings'}</button></div>`}
-function selectBooking(id){const st=state();st.selected=id;st.details=true;st.expanded[id]=true;render();requestAnimationFrame(()=>revealPlannerBooking(id));}
+function selectBooking(id){const st=state();st.selected=id;st.details=true;st.expanded[id]=true;expandPlannerBookingPath(st,book());render();requestAnimationFrame(()=>revealPlannerBooking(id));}
 function grid(st){const ws=WEEK.map((date,i)=>({date,i})).filter(x=>x.i>=st.offset&&x.date>=st.from&&x.date<=st.to);const rows=[];if(st.key==='pm')rows.push(`<tr class="group"><td colspan="${ws.length+2}"><button class="link" data-action="expand-project">${st.expanded.project?'⌄':'›'} Acme implementation | Project</button></td></tr>`);
  if(st.key!=='pm'||st.expanded.project)for(const b of st.bookings){if(st.query&&!(b.name+' '+b.person).toLowerCase().includes(st.query.toLowerCase()))continue;if(st.filter==='attention'&&(b.resolved||b.closed))continue;const planned=work(b),val=weekly(planned.days),weekTotal=val.map((v,i)=>v+sum(otherHours(b)[i]));const initial=b.person.split(' ').map(x=>x[0]).slice(0,2).join('');
  if(!(st.key==='consultant'&&b.second))rows.push(`<tr class="group"><td><div class="rowname"><button class="icon" data-action="expand" data-id="${b.id}" aria-label="${st.expanded[b.id]?'Collapse':'Expand'} ${esc(b.person)}">${st.expanded[b.id]?'⌄':'›'}</button><span class="avatar">${initial}</span><span class="text">${st.key==='pm'?esc(b.name.split('|')[1]||b.name):esc(b.person)}<span class="subtext">${st.key==='pm'?'Contract line · '+b.person:'Working week: '+fmt(b.working)+' hours'}</span></span></div></td><td>${st.key==='pm'?total(planned.days)+' / '+(b.kind==='fixed'?'No hour limit':b.kind==='rate'?'Revenue limit':b.limit):''}</td>${ws.map(({i})=>`<td class="num ${i>=1&&weekTotal[i]>b.working?'warn':''}">${fmt(weekTotal[i])}${i>=1&&weekTotal[i]>b.working?'<span class="delta">above work week</span>':''}</td>`).join('')}</tr>`);
@@ -890,6 +890,7 @@ function revealPlannerBooking(id,key){
  positionCurrentWeek();
 }
 function focusBookingInPlanner(st,b,fromPreview=false){
+ expandPlannerBookingPath(st,b);
  const config=scheduleConfig(b),date=(fromPreview&&b.draft?b.requestRange?.from:null)||config.from||work(b).start;
  const {unit,keys}=plannerPeriodWindow(st);
  const weekday=new Date(date+'T12:00:00Z').getUTCDay();
@@ -1035,6 +1036,25 @@ pacingText=function(b){
 decisions.push(['Several resources share a project role','Project Planner sample data','Acme implementation has three Principal Consultants, two Consultants and one Senior Consultant on their respective roles. Every resource row opens its own booking. Role totals, complete Contract Line Details, hours explanations and line-limit checks include all resource bookings on that line.','Verify expand/collapse, independent drafts and chat, editable future cells, aggregate line balances and the three existing findings. Staffing counts are illustrative mock data.']);
 window.BookingPrototype.projectLineSummary=projectLineSummary;
 
+function plannerBookingBranchKeys(st,b){
+ if(!b)return [];
+ if(st.key==='pm'){
+  const project='pm-project-'+b.projectName,line=project+'-'+b.lineName;
+  return [project,line,line+'-'+b.bookingName];
+ }
+ const person='resource-'+b.person;
+ return [person,person+'-'+b.projectName,'line-'+b.id];
+}
+function expandPlannerBookingPath(st,b){
+ st.tree??={};plannerBookingBranchKeys(st,b).forEach(key=>st.tree[key]=true);
+}
+const collapsedPlannerInit=initRole;
+initRole=function(key,scenario='main'){
+ const st=collapsedPlannerInit(key,scenario);
+ st.tree=Object.fromEntries(st.bookings.flatMap(b=>plannerBookingBranchKeys(st,b).map(key=>[key,false])));
+ return st;
+};
+decisions.push(['All planner hierarchies start collapsed','Existing planner behavior','Consultant, Resource Manager and Project Manager pages load with every hierarchy branch collapsed. Review indicators remain visible on affected top-level branches. Expanding a branch reveals the next collapsed level; Review bookings and Adjust in planner reveal only the selected booking path.','Verify initial load, refresh and first entry into each role, progressive expansion, review access, preserved drafts and conversations, and the Consultant TOTALS row.']);
 decisions.push(['Findings remain visible through collapsed hierarchy','Review indicator decision','A small amber React Icons alert circle identifies branches that contain unresolved booking findings. The same icon appears beside the in-page review summary and the existing booking issue hint. Indicators update with review results; unaffected branches remain unmarked.','Test whether users can follow the indicator through collapsed Resource, Project, Contract/Quote Line and Booking levels without mistaking it for an error or a new notification.']);
 window.BookingPrototype.initRole=initRole;window.BookingPrototype.handleBookingMessage=handleBookingMessage;
 roles={};navigate();
