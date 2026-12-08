@@ -1158,7 +1158,8 @@ function showFocusedBooking(st,id){
  const previousView=st.bookingFocus?.previousView||captureBookingView(st);
  st.bookingFocus={id,previousView};st.selected=id;st.bookingContextId=id;st.query='';st.filter='all';
  st.tree=collapsedBookingTree(st);expandPlannerBookingPath(st,b);
- st.details=false;st.copilot=false;st.reviewPicker={open:false,query:'',activeId:null};
+ // Preserve the open assistant and active tab when switching the focused booking.
+ st.details=false;st.reviewPicker={open:false,query:'',activeId:null};
  render();
  requestAnimationFrame(()=>{
   if(state()!==st||st.bookingFocus?.id!==id)return;
